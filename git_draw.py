@@ -19,8 +19,23 @@ def get_git_log(repo_path='.', branch=None, since=None, until=None):
     if until:
         cmd.append(f'--until={until}')
     
+    env = os.environ.copy()
+    env['GIT_PAGER'] = ''
+    env['LANG'] = 'zh_CN.UTF-8'
+    
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=True,
+            encoding='utf-8',
+            errors='replace',
+            env=env
+        )
+        if result.stdout is None:
+            return []
+        
         lines = result.stdout.strip().split('\n')
         commits = []
         
@@ -39,7 +54,11 @@ def get_git_log(repo_path='.', branch=None, since=None, until=None):
         
         return commits
     except subprocess.CalledProcessError as e:
-        print(f"Error getting git log: {e.stderr}")
+        error_msg = e.stderr.decode('utf-8', errors='replace') if e.stderr else str(e)
+        print(f"Error getting git log: {error_msg}")
+        return []
+    except UnicodeDecodeError as e:
+        print(f"Decode error: {e}")
         return []
 
 
